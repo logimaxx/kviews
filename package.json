@@ -1,6 +1,6 @@
 {
   "name": "@logimaxx/kviews.js",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "description": "Class-based JSON:API data binding for the DOM (jQuery, Handlebars, Fetch; collections and items)",
   "type": "module",
   "main": "./dist/index.js",
