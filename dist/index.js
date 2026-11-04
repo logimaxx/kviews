@@ -2168,13 +2168,18 @@ var Item = class _Item {
    * @returns {object}
    * @private
    */
-  _normalizeRelationshipsForCompare(relationships) {
+  _normalizeRelationshipsForCompare(relationships, seen) {
     if (!relationships || typeof relationships !== "object") {
       return {};
     }
+    const bag = seen || /* @__PURE__ */ new WeakSet();
+    if (bag.has(relationships)) {
+      return {};
+    }
+    bag.add(relationships);
     const normalized = {};
     Object.keys(relationships).sort().forEach((name) => {
-      normalized[name] = this._normalizeRelationshipValueForCompare(relationships[name]);
+      normalized[name] = this._normalizeRelationshipValueForCompare(relationships[name], bag);
     });
     return normalized;
   }
@@ -2183,23 +2188,28 @@ var Item = class _Item {
    * @returns {*}
    * @private
    */
-  _normalizeRelationshipValueForCompare(rel) {
+  _normalizeRelationshipValueForCompare(rel, seen) {
     if (rel == null) {
       return null;
     }
+    const bag = seen || /* @__PURE__ */ new WeakSet();
     if (Array.isArray(rel)) {
-      return rel.map((item) => this._normalizeRelationshipValueForCompare(item));
+      return rel.map((item) => this._normalizeRelationshipValueForCompare(item, bag));
     }
     if (typeof rel !== "object") {
       return rel;
     }
+    if (bag.has(rel)) {
+      return { id: rel.id ?? null, type: rel.type ?? null };
+    }
+    bag.add(rel);
     const normalized = {
       id: rel.id ?? null,
       type: rel.type ?? null,
       attributes: rel.attributes ?? {}
     };
     if (rel.relationships) {
-      normalized.relationships = this._normalizeRelationshipsForCompare(rel.relationships);
+      normalized.relationships = this._normalizeRelationshipsForCompare(rel.relationships, bag);
     }
     return normalized;
   }

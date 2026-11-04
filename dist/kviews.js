@@ -1,7 +1,7 @@
 /*!
  * KViews - Class-based API data binding library
- * Version: 1.4.3
- * Built: 2026-10-26T18:57:36.878Z
+ * Version: 1.4.4
+ * Built: 2026-11-04T21:09:06.997Z
  */
 var KViews = (() => {
   var __defProp = Object.defineProperty;
@@ -2229,13 +2229,18 @@ var KViews = (() => {
      * @returns {object}
      * @private
      */
-    _normalizeRelationshipsForCompare(relationships) {
+    _normalizeRelationshipsForCompare(relationships, seen) {
       if (!relationships || typeof relationships !== "object") {
         return {};
       }
+      const bag = seen || /* @__PURE__ */ new WeakSet();
+      if (bag.has(relationships)) {
+        return {};
+      }
+      bag.add(relationships);
       const normalized = {};
       Object.keys(relationships).sort().forEach((name) => {
-        normalized[name] = this._normalizeRelationshipValueForCompare(relationships[name]);
+        normalized[name] = this._normalizeRelationshipValueForCompare(relationships[name], bag);
       });
       return normalized;
     }
@@ -2244,23 +2249,28 @@ var KViews = (() => {
      * @returns {*}
      * @private
      */
-    _normalizeRelationshipValueForCompare(rel) {
+    _normalizeRelationshipValueForCompare(rel, seen) {
       if (rel == null) {
         return null;
       }
+      const bag = seen || /* @__PURE__ */ new WeakSet();
       if (Array.isArray(rel)) {
-        return rel.map((item) => this._normalizeRelationshipValueForCompare(item));
+        return rel.map((item) => this._normalizeRelationshipValueForCompare(item, bag));
       }
       if (typeof rel !== "object") {
         return rel;
       }
+      if (bag.has(rel)) {
+        return { id: rel.id ?? null, type: rel.type ?? null };
+      }
+      bag.add(rel);
       const normalized = {
         id: rel.id ?? null,
         type: rel.type ?? null,
         attributes: rel.attributes ?? {}
       };
       if (rel.relationships) {
-        normalized.relationships = this._normalizeRelationshipsForCompare(rel.relationships);
+        normalized.relationships = this._normalizeRelationshipsForCompare(rel.relationships, bag);
       }
       return normalized;
     }

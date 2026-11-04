@@ -81,4 +81,58 @@ describe('Item._remoteDataEquals()', () => {
             },
         })).toBe(true);
     });
+
+    it('compares a relationship that points back at an ancestor', () => {
+        const item = new Item({ type: 'orders', dontload: true });
+        item.loadFromData({
+            id: '9',
+            type: 'orders',
+            attributes: { state: 'STOCK_CHECK' },
+            relationships: {
+                company_id: {
+                    id: '1',
+                    type: 'companies',
+                    attributes: { name: 'A' },
+                    relationships: {
+                        warehouse_id: {
+                            id: '2',
+                            type: 'warehouses',
+                            attributes: { name: 'W' },
+                        },
+                    },
+                },
+            },
+        });
+        const company = item.relationships.company_id;
+        company.relationships.warehouse_id.relationships = { company_id: company };
+
+        const remoteCompany = {
+            id: '1',
+            type: 'companies',
+            attributes: { name: 'A' },
+            relationships: {},
+        };
+        const remoteWarehouse = {
+            id: '2',
+            type: 'warehouses',
+            attributes: { name: 'W' },
+            relationships: { company_id: remoteCompany },
+        };
+        remoteCompany.relationships.warehouse_id = remoteWarehouse;
+
+        expect(item._remoteDataEquals({
+            id: '9',
+            type: 'orders',
+            attributes: { state: 'STOCK_CHECK' },
+            relationships: { company_id: remoteCompany },
+        })).toBe(true);
+
+        remoteCompany.attributes.name = 'B';
+        expect(item._remoteDataEquals({
+            id: '9',
+            type: 'orders',
+            attributes: { state: 'STOCK_CHECK' },
+            relationships: { company_id: remoteCompany },
+        })).toBe(false);
+    });
 });
